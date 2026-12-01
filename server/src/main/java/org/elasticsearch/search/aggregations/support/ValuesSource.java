@@ -574,7 +574,7 @@ public abstract class ValuesSource {
                             final Object run = script.execute();
                             // A null result means "no value" for this input value, like the bytes value-script path
                             if (run != null) {
-                                values[j++] = ((Number) run).longValue();
+                                values[j++] = ScriptLongValues.toLongValue(run);
                             }
                         }
                         resize(j);
@@ -615,7 +615,7 @@ public abstract class ValuesSource {
                             final Object run = script.execute();
                             // A null result means "no value" for this input value, like the bytes value-script path
                             if (run != null) {
-                                values[j++] = ((Number) run).doubleValue();
+                                values[j++] = ScriptDoubleValues.toDoubleValue(run);
                             }
                         }
                         resize(j);

@@ -32,6 +32,9 @@ import org.elasticsearch.search.lookup.SearchLookup;
 import org.elasticsearch.test.ESTestCase;
 
 import java.io.IOException;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.concurrent.atomic.AtomicReference;
@@ -44,6 +47,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 public class ScriptValuesTests extends ESTestCase {
+
+    private static final long DATE_MILLIS = 1_700_000_000_000L;
 
     private static class FakeAggregationScript extends AggregationScript {
 
@@ -367,5 +372,129 @@ public class ScriptValuesTests extends ESTestCase {
                 }
             }
         }
+    }
+
+    /** A value script over {@code _value} that returns {@code convert.apply(_value)}. */
+    private static AggregationScript valueScript(LongFunction<Object> convert) {
+        return new AggregationScript() {
+            @Override
+            public Object execute() {
+                return convert.apply(((Number) get_value()).longValue());
+            }
+        };
+    }
+
+    /** Long doc values with a single document (doc 0) that holds {@code values}. */
+    private static SortedNumericLongValues singleDocLongs(long... values) {
+        return new SortedNumericLongValues(null) {
+            private int index;
+
+            @Override
+            public boolean advanceExact(int target) {
+                index = 0;
+                return target == 0 && values.length > 0;
+            }
+
+            @Override
+            public int docValueCount() {
+                return values.length;
+            }
+
+            @Override
+            public long nextValue() {
+                return values[index++];
+            }
+        };
+    }
+
+    /** Double doc values with a single document (doc 0) that holds {@code values}. */
+    private static SortedNumericDoubleValues singleDocDoubles(long... values) {
+        return new SortedNumericDoubleValues(null) {
+            private int index;
+
+            @Override
+            public boolean advanceExact(int target) {
+                index = 0;
+                return target == 0 && values.length > 0;
+            }
+
+            @Override
+            public int docValueCount() {
+                return values.length;
+            }
+
+            @Override
+            public double nextValue() {
+                return values[index++];
+            }
+        };
+    }
+
+    /** Input values {@code 0..n-1} for a single document, with {@code n} between 1 and 8. */
+    private static long[] rangeInput() {
+        final long[] input = new long[randomIntBetween(1, 8)];
+        for (int i = 0; i < input.length; ++i) {
+            input[i] = i;
+        }
+        return input;
+    }
+
+    public void testNumericValueScriptLongsRejectsNonNumeric() {
+        final long[] input = rangeInput();
+        final long stringValue = randomIntBetween(0, input.length - 1);
+        final ValuesSource.Numeric.WithScript.LongValues scriptValues = new ValuesSource.Numeric.WithScript.LongValues(
+            singleDocLongs(input),
+            valueScript(v -> v == stringValue ? "s" + v : (Object) v)
+        );
+        final IllegalArgumentException e = expectThrows(IllegalArgumentException.class, () -> scriptValues.advanceExact(0));
+        assertEquals("Unsupported script value [s" + stringValue + "], expected a number, date, or boolean", e.getMessage());
+    }
+
+    public void testNumericValueScriptDoublesRejectsNonNumeric() {
+        final long[] input = rangeInput();
+        final long stringValue = randomIntBetween(0, input.length - 1);
+        final ValuesSource.Numeric.WithScript.DoubleValues scriptValues = new ValuesSource.Numeric.WithScript.DoubleValues(
+            singleDocDoubles(input),
+            valueScript(v -> v == stringValue ? "s" + v : (Object) (double) v)
+        );
+        final IllegalArgumentException e = expectThrows(IllegalArgumentException.class, () -> scriptValues.advanceExact(0));
+        assertEquals("Unsupported script value [s" + stringValue + "], expected a number, date, or boolean", e.getMessage());
+    }
+
+    /**
+     * Maps input {@code 0} to {@code false}, {@code 1} to {@code true} and {@code 2} to a date {@link #DATE_MILLIS} millis
+     * after the epoch.
+     */
+    private static Object booleanOrDate(long value) {
+        return switch ((int) value) {
+            case 0 -> false;
+            case 1 -> true;
+            case 2 -> ZonedDateTime.ofInstant(Instant.ofEpochMilli(DATE_MILLIS), ZoneOffset.UTC);
+            default -> throw new AssertionError("unexpected input [" + value + "]");
+        };
+    }
+
+    public void testNumericValueScriptLongsConvertsBooleanAndDate() throws IOException {
+        final ValuesSource.Numeric.WithScript.LongValues scriptValues = new ValuesSource.Numeric.WithScript.LongValues(
+            singleDocLongs(0, 1, 2),
+            valueScript(ScriptValuesTests::booleanOrDate)
+        );
+        assertTrue(scriptValues.advanceExact(0));
+        assertEquals(3, scriptValues.docValueCount());
+        assertEquals(0L, scriptValues.nextValue());
+        assertEquals(1L, scriptValues.nextValue());
+        assertEquals(DATE_MILLIS, scriptValues.nextValue());
+    }
+
+    public void testNumericValueScriptDoublesConvertsBooleanAndDate() throws IOException {
+        final ValuesSource.Numeric.WithScript.DoubleValues scriptValues = new ValuesSource.Numeric.WithScript.DoubleValues(
+            singleDocDoubles(0, 1, 2),
+            valueScript(ScriptValuesTests::booleanOrDate)
+        );
+        assertTrue(scriptValues.advanceExact(0));
+        assertEquals(3, scriptValues.docValueCount());
+        assertEquals(0d, scriptValues.nextValue(), 0d);
+        assertEquals(1d, scriptValues.nextValue(), 0d);
+        assertEquals((double) DATE_MILLIS, scriptValues.nextValue(), 0d);
     }
 }

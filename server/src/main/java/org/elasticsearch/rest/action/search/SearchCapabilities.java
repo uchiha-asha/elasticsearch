@@ -107,6 +107,8 @@ public final class SearchCapabilities {
     private static final String DOC_LOOKUP_ENUMERATION_ILLEGAL_ARGUMENT = "doc_lookup_enumeration_illegal_argument";
     /** The response reports failures that are not bound to a shard and did not fail the search in {@code phase_failures}. */
     private static final String SEARCH_PHASE_FAILURES = "search_phase_failures";
+    /** Numeric value scripts reject results that are not a number, date or boolean with a 400. */
+    private static final String NUMERIC_VALUE_SCRIPT_REJECTS_NON_NUMERIC = "numeric_value_script_rejects_non_numeric";
 
     public static final Set<String> CAPABILITIES;
     static {
@@ -158,6 +160,7 @@ public final class SearchCapabilities {
         capabilities.add(NUMERIC_VALUE_SCRIPT_NULL_IS_MISSING);
         capabilities.add(DOC_LOOKUP_ENUMERATION_ILLEGAL_ARGUMENT);
         capabilities.add(SEARCH_PHASE_FAILURES);
+        capabilities.add(NUMERIC_VALUE_SCRIPT_REJECTS_NON_NUMERIC);
         CAPABILITIES = Set.copyOf(capabilities);
     }
 }

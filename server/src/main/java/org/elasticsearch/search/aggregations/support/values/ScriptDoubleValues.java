@@ -72,7 +72,13 @@ public class ScriptDoubleValues extends SortingNumericDoubleValues implements Sc
         return true;
     }
 
-    private static double toDoubleValue(Object o) {
+    /**
+     * Converts a script result to the {@code double} representation aggregations use for numeric values: a {@link Number} as is, a
+     * {@link ZonedDateTime} as epoch millis and a {@link Boolean} as {@code 1} or {@code 0}.
+     *
+     * @throws IllegalArgumentException if the value has any other type
+     */
+    public static double toDoubleValue(Object o) {
         if (o instanceof Number) {
             return ((Number) o).doubleValue();
         } else if (o instanceof ZonedDateTime) {

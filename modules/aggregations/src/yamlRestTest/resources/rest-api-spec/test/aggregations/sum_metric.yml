@@ -259,3 +259,28 @@ setup:
 
   - match: { hits.total: 4 }
   - match: { aggregations.the_double_sum.value: 252.0 }
+
+---
+"Numeric value script returning a string":
+  - requires:
+      capabilities:
+        - method: POST
+          path: /_search
+          capabilities: [ numeric_value_script_rejects_non_numeric ]
+      test_runner_features: [ capabilities ]
+      reason: "non-numeric numeric value script results are rejected with a 400"
+
+  - do:
+      catch: bad_request
+      search:
+        index: test_1
+        body:
+          size: 0
+          aggs:
+            the_sum:
+              sum:
+                field: int_field
+                script: "_value.toString()"
+
+  - match: { error.root_cause.0.type: illegal_argument_exception }
+  - match: { error.root_cause.0.reason: "/Unsupported.script.value.\\[.*\\],.expected.a.number,.date,.or.boolean/" }

@@ -74,7 +74,13 @@ public final class ScriptLongValues extends SortingNumericLongValues implements 
         return true;
     }
 
-    private static long toLongValue(Object o) {
+    /**
+     * Converts a script result to the {@code long} representation aggregations use for numeric values: a {@link Number} as is, a
+     * {@link ZonedDateTime} as epoch millis and a {@link Boolean} as {@code 1} or {@code 0}.
+     *
+     * @throws IllegalArgumentException if the value has any other type
+     */
+    public static long toLongValue(Object o) {
         if (o instanceof Number) {
             return ((Number) o).longValue();
         } else if (o instanceof ZonedDateTime) {
