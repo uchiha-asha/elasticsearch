@@ -38,6 +38,7 @@ import java.util.Objects;
 import static org.elasticsearch.common.io.stream.StreamOutputHelper.MAX_CHAR_BYTES;
 import static org.elasticsearch.common.io.stream.StreamOutputHelper.MAX_CODE_POINT_BYTES;
 import static org.elasticsearch.common.io.stream.StreamOutputHelper.putCharUtf8;
+import static org.elasticsearch.common.io.stream.StreamOutputHelper.utf8FitsIn;
 
 /**
  * A @link {@link StreamOutput} that uses a {@link Recycler<BytesRef>} to acquire pages of bytes, which avoids frequent reallocation &amp;
@@ -457,7 +458,7 @@ public class RecyclerBytesStreamOutput extends BytesStream implements Releasable
         final int charCount = str.length();
         int bytesNeededForVInt = vIntLength(charCount);
         // maximum serialized length is 3 bytes per char + n bytes for the vInt
-        if (charCount * MAX_CHAR_BYTES + bytesNeededForVInt > maxOffset - currentOffset) {
+        if (utf8FitsIn(charCount, bytesNeededForVInt, maxOffset - currentOffset) == false) {
             writeStringWithBoundsChecks(charCount, str);
             return;
         }

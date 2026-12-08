@@ -62,6 +62,15 @@ public enum StreamOutputHelper {
     static final int MAX_CODE_POINT_BYTES = 4;
 
     /**
+     * Whether {@code charCount} chars encoded as UTF-8, at most {@link #MAX_CHAR_BYTES} bytes each, plus {@code extraBytes} of prefix
+     * are guaranteed to fit in {@code available} bytes. Computed in {@code long} because the worst case for a {@link String} whose
+     * length is close to {@link Integer#MAX_VALUE} exceeds the {@code int} range.
+     */
+    static boolean utf8FitsIn(int charCount, int extraBytes, int available) {
+        return (long) charCount * MAX_CHAR_BYTES + extraBytes <= available;
+    }
+
+    /**
      * Write string prefixed by some number of bytes (possibly zero) from the beginning of the given {@code buffer}. The given
      * {@code buffer} will also be used when encoding the given string. This is almost certainly more efficient than calling
      * {@link StreamOutput#writeByte} repeatedly, but less efficient than writing the bytes directly into the buffer underneath the

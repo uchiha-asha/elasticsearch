@@ -26,6 +26,7 @@ import static org.elasticsearch.common.io.stream.StreamOutputHelper.MAX_CODE_POI
 import static org.elasticsearch.common.io.stream.StreamOutputHelper.putCharUtf8;
 import static org.elasticsearch.common.io.stream.StreamOutputHelper.putMultiByteVInt;
 import static org.elasticsearch.common.io.stream.StreamOutputHelper.putVInt;
+import static org.elasticsearch.common.io.stream.StreamOutputHelper.utf8FitsIn;
 import static org.elasticsearch.common.io.stream.StreamOutputHelper.writeCharUtf8;
 
 /**
@@ -369,7 +370,7 @@ public class BufferedStreamOutput extends StreamOutput {
     public void writeString(String str) throws IOException {
         final int charCount = str.length();
         int position = this.position;
-        if (MAX_VINT_BYTES + charCount * MAX_CHAR_BYTES <= endPosition - position) {
+        if (utf8FitsIn(charCount, MAX_VINT_BYTES, endPosition - position)) {
             final var buffer = this.buffer;
             position = putVInt(buffer, charCount, position);
             for (int i = 0; i < charCount; i++) {
@@ -388,7 +389,7 @@ public class BufferedStreamOutput extends StreamOutput {
         } else {
             final int charCount = str.length();
             int position = this.position;
-            if (1 + MAX_VINT_BYTES + charCount * MAX_CHAR_BYTES <= endPosition - position) {
+            if (utf8FitsIn(charCount, 1 + MAX_VINT_BYTES, endPosition - position)) {
                 final var buffer = this.buffer;
                 buffer[position++] = (byte) 1;
                 position = putVInt(buffer, charCount, position);
@@ -407,7 +408,7 @@ public class BufferedStreamOutput extends StreamOutput {
     public void writeGenericString(String str) throws IOException {
         final int charCount = str.length();
         int position = this.position;
-        if (1 + MAX_VINT_BYTES + charCount * MAX_CHAR_BYTES <= endPosition - position) {
+        if (utf8FitsIn(charCount, 1 + MAX_VINT_BYTES, endPosition - position)) {
             final var buffer = this.buffer;
             buffer[position++] = (byte) 0;
             position = putVInt(buffer, charCount, position);
