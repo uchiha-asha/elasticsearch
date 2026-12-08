@@ -618,6 +618,104 @@ setup:
                 field: _source
 
 ---
+"Test exists query on _field_names field":
+  - requires:
+      test_runner_features: [capabilities]
+      capabilities:
+        - method: POST
+          path: /_search
+          capabilities: [metadata_field_unsupported_queries_bad_request]
+      reason: "exists queries on the internal _field_names field are rejected with a 400"
+
+  - do:
+      catch: bad_request
+      search:
+          index: test
+          body:
+            query:
+              exists:
+                field: _field_names
+
+  - match: { error.root_cause.0.type: query_shard_exception }
+  - match: { error.root_cause.0.reason: "/failed\\ to\\ create\\ query:\\ \\[exists\\]\\ queries\\ are\\ not\\ supported\\ on\\ the\\ internal\\ \\[_field_names\\]\\ field.*/" }
+
+---
+"Test exists query on _field_names field inside filters aggregation":
+  - requires:
+      test_runner_features: [capabilities]
+      capabilities:
+        - method: POST
+          path: /_search
+          capabilities: [metadata_field_unsupported_queries_bad_request]
+      reason: "exists queries on the internal _field_names field are rejected with a 400"
+
+  - do:
+      catch: bad_request
+      search:
+          index: test
+          body:
+            size: 0
+            aggs:
+              f:
+                filters:
+                  filters:
+                    a:
+                      exists:
+                        field: _field_names
+
+  - match: { error.root_cause.0.type: illegal_argument_exception }
+  - match: { error.root_cause.0.reason: "/\\[exists\\]\\ queries\\ are\\ not\\ supported\\ on\\ the\\ internal\\ \\[_field_names\\]\\ field.*/" }
+
+---
+"Test exists query on _nested_path field":
+  - requires:
+      test_runner_features: [capabilities]
+      capabilities:
+        - method: POST
+          path: /_search
+          capabilities: [metadata_field_unsupported_queries_bad_request]
+      reason: "exists queries on the internal _nested_path field are rejected with a 400"
+
+  - do:
+      catch: bad_request
+      search:
+          index: test
+          body:
+            query:
+              exists:
+                field: _nested_path
+
+  - match: { error.root_cause.0.type: query_shard_exception }
+  - match: { error.root_cause.0.reason: "/failed\\ to\\ create\\ query:\\ \\[exists\\]\\ queries\\ are\\ not\\ supported\\ on\\ the\\ internal\\ \\[_nested_path\\]\\ field.*/" }
+
+---
+"Test exists query on _nested_path field inside filters aggregation":
+  - requires:
+      test_runner_features: [capabilities]
+      capabilities:
+        - method: POST
+          path: /_search
+          capabilities: [metadata_field_unsupported_queries_bad_request]
+      reason: "exists queries on the internal _nested_path field are rejected with a 400"
+
+  - do:
+      catch: bad_request
+      search:
+          index: test
+          body:
+            size: 0
+            aggs:
+              f:
+                filters:
+                  filters:
+                    a:
+                      exists:
+                        field: _nested_path
+
+  - match: { error.root_cause.0.type: illegal_argument_exception }
+  - match: { error.root_cause.0.reason: "/\\[exists\\]\\ queries\\ are\\ not\\ supported\\ on\\ the\\ internal\\ \\[_nested_path\\]\\ field.*/" }
+
+---
 "Test exists query on _version field":
   - do:
       search:

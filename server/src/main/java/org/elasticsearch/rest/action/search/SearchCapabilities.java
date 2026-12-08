@@ -113,6 +113,8 @@ public final class SearchCapabilities {
     private static final String SEARCH_PHASE_FAILURES = "search_phase_failures";
     /** A {@code distance_feature} query on a field without doc values is rejected with a 400 instead of a 500. */
     private static final String DISTANCE_FEATURE_NO_DOC_VALUES_BAD_REQUEST = "distance_feature_no_doc_values_bad_request";
+    /** {@code exists} and {@code term} queries on internal metadata fields that do not support them are rejected with a 400. */
+    private static final String METADATA_FIELD_UNSUPPORTED_QUERIES_BAD_REQUEST = "metadata_field_unsupported_queries_bad_request";
 
     public static final Set<String> CAPABILITIES;
     static {
@@ -167,6 +169,7 @@ public final class SearchCapabilities {
         capabilities.add(DOC_LOOKUP_ENUMERATION_ILLEGAL_ARGUMENT);
         capabilities.add(SEARCH_PHASE_FAILURES);
         capabilities.add(DISTANCE_FEATURE_NO_DOC_VALUES_BAD_REQUEST);
+        capabilities.add(METADATA_FIELD_UNSUPPORTED_QUERIES_BAD_REQUEST);
         CAPABILITIES = Set.copyOf(capabilities);
     }
 }

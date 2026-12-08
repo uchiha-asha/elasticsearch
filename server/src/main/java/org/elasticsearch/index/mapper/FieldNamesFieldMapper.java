@@ -132,7 +132,11 @@ public class FieldNamesFieldMapper extends MetadataFieldMapper {
 
         @Override
         public Query existsQuery(SearchExecutionContext context) {
-            throw new UnsupportedOperationException("Cannot run exists query on _field_names");
+            throw new IllegalArgumentException(
+                "[exists] queries are not supported on the internal ["
+                    + NAME
+                    + "] field; run the [exists] query on the field you want to check instead"
+            );
         }
 
         @Override

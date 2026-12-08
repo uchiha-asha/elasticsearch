@@ -97,6 +97,33 @@ public class RankFeatureMetaFieldMapperTests extends MapperServiceTestCase {
         assertFalse(getMappedFieldType().fieldHasValue(FieldInfos.EMPTY));
     }
 
+    public void testExistsQueryIsRejected() throws Exception {
+        MapperService mapperService = createMapperService(fieldMapping(b -> b.field("type", "rank_feature")));
+        MappedFieldType fieldType = mapperService.fieldType(RankFeatureMetaFieldMapper.NAME);
+        assertSame(RankFeatureMetaFieldMapper.RankFeatureMetaFieldType.INSTANCE, fieldType);
+        IllegalArgumentException e = expectThrows(
+            IllegalArgumentException.class,
+            () -> fieldType.existsQuery(createSearchExecutionContext(mapperService))
+        );
+        assertEquals(
+            "[exists] queries are not supported on the internal [_feature] field; "
+                + "run the [exists] query on the [rank_feature] field instead",
+            e.getMessage()
+        );
+    }
+
+    public void testTermQueryIsRejected() {
+        IllegalArgumentException e = expectThrows(
+            IllegalArgumentException.class,
+            () -> RankFeatureMetaFieldMapper.RankFeatureMetaFieldType.INSTANCE.termQuery("value", null)
+        );
+        assertEquals(
+            "The internal [_feature] field cannot be queried directly; "
+                + "use a [rank_feature] query on a [rank_feature] or [rank_features] field instead",
+            e.getMessage()
+        );
+    }
+
     @Override
     public MappedFieldType getMappedFieldType() {
         return new RankFeatureMetaFieldMapper.RankFeatureMetaFieldType();

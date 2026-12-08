@@ -56,7 +56,13 @@ public class RankFeatureMetaFieldMapper extends MetadataFieldMapper {
 
         @Override
         public Query existsQuery(SearchExecutionContext context) {
-            throw new UnsupportedOperationException("Cannot run exists query on [_feature]");
+            throw new IllegalArgumentException(
+                "[exists] queries are not supported on the internal ["
+                    + NAME
+                    + "] field; run the [exists] query on the ["
+                    + RankFeatureFieldMapper.CONTENT_TYPE
+                    + "] field instead"
+            );
         }
 
         @Override
@@ -66,7 +72,17 @@ public class RankFeatureMetaFieldMapper extends MetadataFieldMapper {
 
         @Override
         public Query termQuery(Object value, SearchExecutionContext context) {
-            throw new UnsupportedOperationException("The [_feature] field may not be queried directly");
+            throw new IllegalArgumentException(
+                "The internal ["
+                    + NAME
+                    + "] field cannot be queried directly; use a ["
+                    + RankFeatureQueryBuilder.NAME
+                    + "] query on a ["
+                    + RankFeatureFieldMapper.CONTENT_TYPE
+                    + "] or ["
+                    + RankFeaturesFieldMapper.CONTENT_TYPE
+                    + "] field instead"
+            );
         }
     }
 

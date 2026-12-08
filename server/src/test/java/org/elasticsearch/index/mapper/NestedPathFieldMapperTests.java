@@ -43,4 +43,18 @@ public class NestedPathFieldMapperTests extends MetadataMapperTestCase {
         ParsedDocument document = mapper.parse(new SourceToParse("id", new BytesArray("{}"), XContentType.JSON));
         assertThat(document.rootDoc().getFields(NestedPathFieldMapper.NAME), empty());
     }
+
+    public void testExistsQueryIsRejected() throws IOException {
+        MapperService mapperService = createMapperService(mapping(b -> {}));
+        MappedFieldType fieldType = mapperService.fieldType(NestedPathFieldMapper.NAME);
+        IllegalArgumentException e = expectThrows(
+            IllegalArgumentException.class,
+            () -> fieldType.existsQuery(createSearchExecutionContext(mapperService))
+        );
+        assertEquals(
+            "[exists] queries are not supported on the internal [_nested_path] field; "
+                + "wrap an [exists] query on a field of the nested object in a [nested] query instead",
+            e.getMessage()
+        );
+    }
 }

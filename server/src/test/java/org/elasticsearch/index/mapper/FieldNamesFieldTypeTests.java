@@ -39,4 +39,16 @@ public class FieldNamesFieldTypeTests extends ESTestCase {
         IllegalStateException e = expectThrows(IllegalStateException.class, () -> unsearchable.termQuery("field_name", null));
         assertEquals("Cannot run [exists] queries if the [_field_names] field is disabled", e.getMessage());
     }
+
+    public void testExistsQueryIsRejected() {
+        for (boolean enabled : new boolean[] { true, false }) {
+            FieldNamesFieldMapper.FieldNamesFieldType fieldType = FieldNamesFieldMapper.FieldNamesFieldType.get(enabled);
+            IllegalArgumentException e = expectThrows(IllegalArgumentException.class, () -> fieldType.existsQuery(null));
+            assertEquals(
+                "[exists] queries are not supported on the internal [_field_names] field; "
+                    + "run the [exists] query on the field you want to check instead",
+                e.getMessage()
+            );
+        }
+    }
 }

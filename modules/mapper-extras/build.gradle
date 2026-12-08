@@ -18,7 +18,7 @@ esplugin {
 
 restResources {
   restApi {
-    include '_common', 'bulk', 'cluster', 'field_caps', 'nodes', 'indices', 'index', 'search', 'get', 'synonyms'
+    include '_common', 'bulk', 'cluster', 'field_caps', 'nodes', 'indices', 'index', 'search', 'get', 'synonyms', 'capabilities'
   }
 }
 

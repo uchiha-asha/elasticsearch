@@ -196,3 +196,99 @@ setup:
 
   - match:
       hits.hits.1._id: "1"
+
+---
+"exists query on _feature":
+  - requires:
+      test_runner_features: [capabilities]
+      capabilities:
+        - method: POST
+          path: /_search
+          capabilities: [metadata_field_unsupported_queries_bad_request]
+      reason: "exists queries on the internal _feature field are rejected with a 400"
+
+  - do:
+      catch: bad_request
+      search:
+        index: test
+        body:
+          query:
+            exists:
+              field: _feature
+
+  - match: { error.root_cause.0.type: query_shard_exception }
+  - match: { error.root_cause.0.reason: "/failed\\ to\\ create\\ query:\\ \\[exists\\]\\ queries\\ are\\ not\\ supported\\ on\\ the\\ internal\\ \\[_feature\\]\\ field.*/" }
+
+---
+"term query on _feature":
+  - requires:
+      test_runner_features: [capabilities]
+      capabilities:
+        - method: POST
+          path: /_search
+          capabilities: [metadata_field_unsupported_queries_bad_request]
+      reason: "term queries on the internal _feature field are rejected with a 400"
+
+  - do:
+      catch: bad_request
+      search:
+        index: test
+        body:
+          query:
+            term:
+              _feature: pagerank
+
+  - match: { error.root_cause.0.type: query_shard_exception }
+  - match: { error.root_cause.0.reason: "/failed\\ to\\ create\\ query:\\ The\\ internal\\ \\[_feature\\]\\ field\\ cannot\\ be\\ queried\\ directly.*/" }
+
+---
+"exists query on _feature inside filters aggregation":
+  - requires:
+      test_runner_features: [capabilities]
+      capabilities:
+        - method: POST
+          path: /_search
+          capabilities: [metadata_field_unsupported_queries_bad_request]
+      reason: "exists queries on the internal _feature field are rejected with a 400"
+
+  - do:
+      catch: bad_request
+      search:
+        index: test
+        body:
+          size: 0
+          aggs:
+            f:
+              filters:
+                filters:
+                  a:
+                    exists:
+                      field: _feature
+
+  - match: { error.root_cause.0.type: illegal_argument_exception }
+  - match: { error.root_cause.0.reason: "/\\[exists\\]\\ queries\\ are\\ not\\ supported\\ on\\ the\\ internal\\ \\[_feature\\]\\ field.*/" }
+
+---
+"term query on _feature inside filter aggregation":
+  - requires:
+      test_runner_features: [capabilities]
+      capabilities:
+        - method: POST
+          path: /_search
+          capabilities: [metadata_field_unsupported_queries_bad_request]
+      reason: "term queries on the internal _feature field are rejected with a 400"
+
+  - do:
+      catch: bad_request
+      search:
+        index: test
+        body:
+          size: 0
+          aggs:
+            f:
+              filter:
+                term:
+                  _feature: pagerank
+
+  - match: { error.root_cause.0.type: illegal_argument_exception }
+  - match: { error.root_cause.0.reason: "/The\\ internal\\ \\[_feature\\]\\ field\\ cannot\\ be\\ queried\\ directly.*/" }

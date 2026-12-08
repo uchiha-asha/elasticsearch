@@ -64,7 +64,11 @@ public class NestedPathFieldMapper extends MetadataFieldMapper {
 
         @Override
         public Query existsQuery(SearchExecutionContext context) {
-            throw new UnsupportedOperationException("Cannot run exists() query against the nested field path");
+            throw new IllegalArgumentException(
+                "[exists] queries are not supported on the internal ["
+                    + name()
+                    + "] field; wrap an [exists] query on a field of the nested object in a [nested] query instead"
+            );
         }
 
         @Override
